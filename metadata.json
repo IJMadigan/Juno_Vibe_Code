@@ -1,0 +1,6 @@
+{
+  "name": "Weighty: Weighted Random Generator",
+  "description": "Create weighted datasets and use them in dynamic templates with bracketed placeholders for random, probability-based text generation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
