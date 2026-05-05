@@ -178,6 +178,27 @@ export default function App() {
     setOutput(result);
   };
 
+  const exportTemplate = () => {
+    const dataStr = "data:text/plain;charset=utf-8," + encodeURIComponent(template);
+    const downloadAnchorNode = document.createElement('a');
+    downloadAnchorNode.setAttribute("href", dataStr);
+    downloadAnchorNode.setAttribute("download", "template.txt");
+    document.body.appendChild(downloadAnchorNode);
+    downloadAnchorNode.click();
+    downloadAnchorNode.remove();
+  };
+
+  const importTemplate = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const text = event.target?.result as string;
+      setTemplate(text);
+    };
+    reader.readAsText(file);
+  };
+
   const normalizeWeights = (datasetId: string) => {
     setDatasets(datasets.map(d => {
       if (d.id === datasetId) {
@@ -222,6 +243,58 @@ export default function App() {
         }
       };
       reader.readAsText(file);
+    };
+    input.click();
+  };
+
+  const importNewDatasetCsv = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.csv';
+    input.multiple = true;
+    input.onchange = (e: any) => {
+      const files = Array.from(e.target.files || []) as File[];
+      if (files.length === 0) return;
+      
+      const newDatasets: Dataset[] = [];
+      let processedCount = 0;
+
+      files.forEach(file => {
+        const fileName = file.name.replace(/\.[^/.]+$/, "").replace(/\s+/g, '_').toLowerCase();
+        const reader = new FileReader();
+        
+        reader.onload = (event) => {
+          const text = event.target?.result as string;
+          const lines = text.split('\n');
+          const items: DatasetItem[] = lines
+            .map(line => {
+              const [value, weight] = line.split(',');
+              return {
+                id: crypto.randomUUID(),
+                value: value?.trim() || '',
+                weight: parseFloat(weight) || 0
+              };
+            })
+            .filter(item => item.value);
+          
+          if (items.length > 0) {
+            newDatasets.push({
+              id: crypto.randomUUID(),
+              name: fileName,
+              items
+            });
+          }
+
+          processedCount++;
+          if (processedCount === files.length) {
+            setDatasets(prev => [...prev, ...newDatasets]);
+            if (newDatasets.length > 0) {
+              setSelectedDatasetId(newDatasets[newDatasets.length - 1].id);
+            }
+          }
+        };
+        reader.readAsText(file);
+      });
     };
     input.click();
   };
@@ -318,20 +391,33 @@ export default function App() {
         </div>
 
         <div className="p-4 border-t border-slate-700 bg-slate-900/50 space-y-2">
-          {installPrompt && (
+          {installPrompt ? (
             <button 
               onClick={handleInstall}
-              className="w-full py-2 bg-indigo-500 hover:bg-indigo-400 text-white text-[11px] font-bold rounded flex items-center justify-center gap-2 shadow-lg shadow-indigo-900/40 transition-all animate-bounce"
+              className="w-full py-2 bg-indigo-500 hover:bg-indigo-400 text-white text-[11px] font-bold rounded flex items-center justify-center gap-2 shadow-lg shadow-indigo-900/40 transition-all animate-pulse"
             >
               <Dice5 size={14} /> Install App
             </button>
+          ) : (
+            <div className="text-[9px] text-slate-600 text-center px-2 py-1 bg-slate-900/30 rounded italic leading-tight">
+              To install as an app, please <a href={window.location.href} target="_blank" rel="noreferrer" className="text-indigo-400 hover:underline">Open in New Tab</a> first.
+            </div>
           )}
-          <button 
-            onClick={addDataset}
-            className="w-full py-2 bg-slate-700 hover:bg-slate-600 text-[11px] font-semibold rounded flex items-center justify-center gap-2 border border-slate-600 transition-colors"
-          >
-            <Plus size={14} /> New Dataset
-          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button 
+              onClick={addDataset}
+              className="py-2 bg-slate-700 hover:bg-slate-600 text-[11px] font-semibold rounded flex items-center justify-center gap-2 border border-slate-600 transition-colors"
+            >
+              <Plus size={14} /> New
+            </button>
+            <button 
+              onClick={importNewDatasetCsv}
+              className="py-2 bg-slate-700 hover:bg-slate-600 text-[11px] font-semibold rounded flex items-center justify-center gap-2 border border-slate-600 transition-colors"
+              title="Create dataset from CSV"
+            >
+              <Upload size={14} /> CSV
+            </button>
+          </div>
           <div className="flex gap-2">
              <button onClick={exportDatasets} title="Export config" className="flex-1 py-1.5 bg-slate-800/50 hover:bg-slate-700 text-slate-400 hover:text-slate-200 rounded border border-slate-700 flex justify-center items-center">
                <Download size={12} />
@@ -470,7 +556,22 @@ export default function App() {
               <FileText size={14} className="text-indigo-500" />
               Template Composer
             </h2>
-            <div className="flex gap-1">
+            <div className="flex gap-1 items-center">
+              <button 
+                onClick={exportTemplate}
+                className="text-[9px] font-bold uppercase tracking-widest bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-400 px-2 py-0.5 rounded transition-all border border-indigo-500/30 flex items-center gap-1"
+                title="Export template as .txt"
+              >
+                <Download size={10} /> Save
+              </button>
+              <label 
+                className="text-[9px] font-bold uppercase tracking-widest bg-slate-800 hover:bg-slate-700 text-slate-400 px-2 py-0.5 rounded transition-all border border-slate-700 flex items-center gap-1 cursor-pointer"
+                title="Load template from .txt"
+              >
+                <Upload size={10} /> Load
+                <input type="file" className="hidden" accept=".txt" onChange={importTemplate} />
+              </label>
+              <div className="w-px h-3 bg-slate-800 mx-1"></div>
               {datasets.slice(0, 4).map(d => (
                 <button 
                   key={d.id}

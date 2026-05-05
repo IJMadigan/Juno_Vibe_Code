@@ -12,9 +12,30 @@ export default defineConfig(({mode}) => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        manifest: false, // We use the manual manifest in public/
+        injectRegister: 'script',
+        manifest: {
+          name: "Weighty: Weighted Random Generator",
+          short_name: "Weighty",
+          description: "Probability-based text generation and dataset designer.",
+          start_url: "/",
+          display: "standalone",
+          background_color: "#0f172a",
+          theme_color: "#6366f1",
+          icons: [
+            {
+              src: "https://placehold.co/192x192/6366f1/ffffff?text=W",
+              sizes: "192x192",
+              type: "image/png"
+            },
+            {
+              src: "https://placehold.co/512x512/6366f1/ffffff?text=Weighty",
+              sizes: "512x512",
+              type: "image/png"
+            }
+          ]
+        },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
         },
       })
     ],

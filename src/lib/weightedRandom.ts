@@ -24,16 +24,29 @@ export function getWeightedRandom(items: DatasetItem[]): string {
 /**
  * Processes a template string, replacing placeholders like [datasetName]
  * with random selections from the provided datasets.
+ * Supports nested/recursive calls up to 25 times.
  */
 export function processTemplate(template: string, datasets: Array<{ name: string; items: DatasetItem[] }>): string {
-  // Regex to find content inside brackets, excluding nested ones if any (simple case)
   const regex = /\[([^\]]+)\]/g;
+  let result = template;
+  let iterations = 0;
+  const MAX_ITERATIONS = 25;
+
+  // Continue processing as long as there are brackets and we haven't hit the limit
+  while (regex.test(result) && iterations < MAX_ITERATIONS) {
+    // Reset regex index for the next pass
+    regex.lastIndex = 0;
+    
+    result = result.replace(regex, (match, name) => {
+      const dataset = datasets.find(d => d.name.toLowerCase() === name.toLowerCase());
+      if (dataset) {
+        return getWeightedRandom(dataset.items);
+      }
+      return match; // Return as is if no dataset found (this avoids infinite loops if a bracket pair has no matching dataset)
+    });
+    
+    iterations++;
+  }
   
-  return template.replace(regex, (match, name) => {
-    const dataset = datasets.find(d => d.name.toLowerCase() === name.toLowerCase());
-    if (dataset) {
-      return getWeightedRandom(dataset.items);
-    }
-    return match; // Return as is if no dataset found
-  });
+  return result;
 }
